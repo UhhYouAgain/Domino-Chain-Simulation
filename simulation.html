@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="sq">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulimi i Dominove – Fizika e Energjisë</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;600&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0d0f12;
+    --surface: #161a20;
+    --border: #2a2f38;
+    --text: #e8eaf0;
+    --muted: #6b7280;
+    --ep: #3b82f6;
+    --ek: #22c55e;
+    --et: #f59e0b;
+    --accent: #f59e0b;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-weight: 300;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 16px;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 24px;
+  }
+
+  header h1 {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: clamp(18px, 3vw, 26px);
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    color: var(--accent);
+  }
+
+  header p {
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 4px;
+    letter-spacing: 0.03em;
+  }
+
+  .layout {
+    width: 100%;
+    max-width: 900px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  /* CANVAS */
+  .canvas-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  /* CONTROLS */
+  .controls {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .btn-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  button {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 8px 16px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: #1e232c;
+    color: var(--text);
+    cursor: pointer;
+    letter-spacing: 0.05em;
+    transition: background 0.15s, border-color 0.15s;
+  }
+
+  button:hover { background: #282e39; border-color: #3d4557; }
+  button.primary { background: var(--accent); color: #000; border-color: var(--accent); }
+  button.primary:hover { background: #e08a00; }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .slider-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .slider-label {
+    font-size: 12px;
+    color: var(--muted);
+    font-family: 'IBM Plex Mono', monospace;
+    min-width: 180px;
+  }
+
+  input[type=range] {
+    flex: 1;
+    accent-color: var(--accent);
+    height: 4px;
+    cursor: pointer;
+  }
+
+  .slider-val {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--accent);
+    min-width: 50px;
+    text-align: right;
+  }
+
+  /* ENERGY CARDS */
+  .energy-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 12px;
+  }
+
+  .e-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .e-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+  }
+
+  .e-card.ep::before { background: var(--ep); }
+  .e-card.ek::before { background: var(--ek); }
+  .e-card.et::before { background: var(--et); }
+
+  .e-label {
+    font-size: 11px;
+    color: var(--muted);
+    font-family: 'IBM Plex Mono', monospace;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  .e-val {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 22px;
+    font-weight: 600;
+  }
+
+  .e-card.ep .e-val { color: var(--ep); }
+  .e-card.ek .e-val { color: var(--ek); }
+  .e-card.et .e-val { color: var(--et); }
+
+  .e-sub {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  /* ENERGY BAR */
+  .bar-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 20px;
+  }
+
+  .bar-title {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 10px;
+  }
+
+  .bar-track {
+    height: 16px;
+    background: #1e232c;
+    border-radius: 8px;
+    overflow: hidden;
+    display: flex;
+  }
+
+  .bar-ep { background: var(--ep); transition: width 0.1s; }
+  .bar-ek { background: var(--ek); transition: width 0.1s; }
+
+  .bar-legend {
+    display: flex;
+    gap: 16px;
+    margin-top: 8px;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--muted);
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  .legend-dot {
+    width: 10px; height: 10px;
+    border-radius: 2px;
+  }
+
+  /* INFO BOX */
+  .info {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 20px;
+    font-size: 13px;
+    line-height: 1.8;
+    color: #9ca3af;
+  }
+
+  .info strong { color: var(--text); font-weight: 600; }
+  .info .ep-t { color: var(--ep); }
+  .info .ek-t { color: var(--ek); }
+  .info .et-t { color: var(--et); }
+
+  /* STATUS */
+  .status-bar {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    padding: 6px 0 0;
+    letter-spacing: 0.04em;
+  }
+
+  #status-txt { color: var(--accent); }
+
+  @media (max-width: 560px) {
+    .energy-grid { grid-template-columns: 1fr; }
+    .slider-label { min-width: 130px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>◼ SIMULIMI I DOMINOVE</h1>
+  <p>Fizika e Energjisë &mdash; Klasa e Fizikës</p>
+</header>
+
+<div class="layout">
+
+  <div class="canvas-wrap">
+    <canvas id="c"></canvas>
+  </div>
+
+  <div class="controls">
+    <div class="btn-row">
+      <button class="primary" id="btn-rrëzo" onclick="rrëzo()">▶ RRËZO</button>
+      <button onclick="riset()">↺ RIFILLO</button>
+      <button onclick="shto()">+ SHTO DOMINO</button>
+      <button onclick="hiq()">− HIQ DOMINO</button>
+    </div>
+
+    <div class="slider-row">
+      <span class="slider-label">Lartësia (cm)</span>
+      <input type="range" min="2" max="12" value="7" step="1" id="sl-l" oninput="ndryshoL(this.value)">
+      <span class="slider-val" id="out-l">7 cm</span>
+    </div>
+
+    <div class="slider-row">
+      <span class="slider-label">Masa (g)</span>
+      <input type="range" min="5" max="60" value="20" step="1" id="sl-m" oninput="ndryshoM(this.value)">
+      <span class="slider-val" id="out-m">20 g</span>
+    </div>
+
+    <div class="slider-row">
+      <span class="slider-label">Numri i dominove</span>
+      <input type="range" min="3" max="18" value="10" step="1" id="sl-n" oninput="ndryshoN(this.value)">
+      <span class="slider-val" id="out-n">10</span>
+    </div>
+
+    <div class="status-bar">Gjendje: <span id="status-txt">PRISNI</span></div>
+  </div>
+
+  <div class="energy-grid">
+    <div class="e-card ep">
+      <div class="e-label">Energji Potenciale</div>
+      <div class="e-val" id="ep-v">0.0000 J</div>
+      <div class="e-sub">E<sub>p</sub> = m × g × h</div>
+    </div>
+    <div class="e-card ek">
+      <div class="e-label">Energji Kinetike</div>
+      <div class="e-val" id="ek-v">0.0000 J</div>
+      <div class="e-sub">E<sub>k</sub> = ½ × m × v²</div>
+    </div>
+    <div class="e-card et">
+      <div class="e-label">Energji Totale</div>
+      <div class="e-val" id="et-v">0.0000 J</div>
+      <div class="e-sub">E<sub>p</sub> + E<sub>k</sub></div>
+    </div>
+  </div>
+
+  <div class="bar-wrap">
+    <div class="bar-title">Shpërndarja e Energjisë (e gjithë sistemi)</div>
+    <div class="bar-track">
+      <div class="bar-ep" id="bar-ep" style="width:100%"></div>
+      <div class="bar-ek" id="bar-ek" style="width:0%"></div>
+    </div>
+    <div class="bar-legend">
+      <div class="legend-item"><div class="legend-dot" style="background:var(--ep)"></div>Potenciale</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--ek)"></div>Kinetike</div>
+    </div>
+  </div>
+
+  <div class="info">
+    <strong>Si funksionon energjia tek dominot?</strong><br>
+    Kur domino qëndron drejt, ka <span class="ep-t">energji potenciale</span> — sepse masa e saj ndodhet lart.
+    Sapo fillon të bjerë, ajo energji shndërrohet në <span class="ek-t">energji kinetike</span> (energji lëvizjeje).
+    Domino e parë godet të dytën dhe i kalon energjinë — kështu secila bie njëra pas tjetrës.
+    <br><br>
+    Parimi kryesor: <span class="et-t">Energjia nuk zhduket — ajo vetëm ndryshon formë.</span>
+    Kjo quhet <strong>ligji i ruajtjes së energjisë</strong>.
+  </div>
+
+</div>
+
+<script>
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+const G = 9.8;
+
+let L = 0.07, M = 0.020, N = 10;
+let dominot = [], animating = false, animId = null;
+let aktual = 0;
+
+const W = 800, H = 220;
+cv.width = W; cv.height = H;
+
+function krijoD() {
+  dominot = [];
+  const hapKoef = Math.min(70, (W - 80) / N);
+  for (let i = 0; i < N; i++) {
+    dominot.push({
+      x: 50 + i * hapKoef,
+      kënd: 0,
+      rënë: false,
+      gjerësi: Math.max(7, L * 140),
+      lartësi: Math.max(20, L * 700),
+    });
+  }
+}
+
+function vizato() {
+  ctx.clearRect(0, 0, W, H);
+
+  // background
+  ctx.fillStyle = '#161a20';
+  ctx.fillRect(0, 0, W, H);
+
+  // tokë
+  ctx.strokeStyle = '#2a2f38';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(0, H - 20);
+  ctx.lineTo(W, H - 20);
+  ctx.stroke();
+
+  // grid lines shumë të lehta
+  ctx.strokeStyle = '#1e232c';
+  ctx.lineWidth = 0.5;
+  for (let y = H - 20; y > 20; y -= 30) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(W, y);
+    ctx.stroke();
+  }
+
+  for (let i = 0; i < dominot.length; i++) {
+    const d = dominot[i];
+    ctx.save();
+    ctx.translate(d.x, H - 20);
+    ctx.rotate(d.kënd * Math.PI / 180);
+
+    // hije e vogël
+    ctx.fillStyle = 'rgba(0,0,0,0.3)';
+    ctx.fillRect(-d.gjerësi / 2 + 2, -d.lartësi + 2, d.gjerësi, d.lartësi);
+
+    // trupi i dominosë
+    const progress = d.kënd / 90;
+    if (d.rënë) {
+      ctx.fillStyle = '#22c55e';
+    } else {
+      const r1 = [59, 130, 246], r2 = [245, 158, 11];
+      const r = Math.round(r1[0] + (r2[0] - r1[0]) * progress);
+      const g2 = Math.round(r1[1] + (r2[1] - r1[1]) * progress);
+      const b = Math.round(r1[2] + (r2[2] - r1[2]) * progress);
+      ctx.fillStyle = `rgb(${r},${g2},${b})`;
+    }
+    ctx.fillRect(-d.gjerësi / 2, -d.lartësi, d.gjerësi, d.lartësi);
+
+    // vija anësore
+    ctx.strokeStyle = 'rgba(0,0,0,0.4)';
+    ctx.lineWidth = 0.5;
+    ctx.strokeRect(-d.gjerësi / 2, -d.lartësi, d.gjerësi, d.lartësi);
+
+    // vijë dekorative në mes
+    ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+    ctx.lineWidth = 0.5;
+    ctx.beginPath();
+    ctx.moveTo(-d.gjerësi / 2 + 1, -d.lartësi / 2);
+    ctx.lineTo(d.gjerësi / 2 - 1, -d.lartësi / 2);
+    ctx.stroke();
+
+    // numri
+    ctx.fillStyle = 'rgba(255,255,255,0.7)';
+    ctx.font = `bold ${Math.max(8, d.gjerësi - 2)}px IBM Plex Mono, monospace`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(i + 1, 0, -d.lartësi * 0.65);
+
+    ctx.restore();
+  }
+
+  llogaritE();
+}
+
+function llogaritE() {
+  let ep = 0, ek = 0;
+  for (let d of dominot) {
+    const rad = d.kënd * Math.PI / 180;
+    const h_qendra = (L / 2) * Math.cos(rad);
+    const h_fillim = L / 2;
+    ep += M * G * h_qendra;
+
+    if (!d.rënë && d.kënd > 0) {
+      const dh = h_fillim - h_qendra;
+      const ek_d = M * G * dh;
+      ek += Math.max(0, ek_d);
+    }
+  }
+  const et = ep + ek;
+
+  document.getElementById('ep-v').textContent = ep.toFixed(4) + ' J';
+  document.getElementById('ek-v').textContent = ek.toFixed(4) + ' J';
+  document.getElementById('et-v').textContent = et.toFixed(4) + ' J';
+
+  const total = ep + ek;
+  const epPct = total > 0 ? (ep / total * 100).toFixed(1) : 100;
+  const ekPct = total > 0 ? (ek / total * 100).toFixed(1) : 0;
+  document.getElementById('bar-ep').style.width = epPct + '%';
+  document.getElementById('bar-ek').style.width = ekPct + '%';
+}
+
+function rrëzo() {
+  if (animating) return;
+  animating = true;
+  aktual = 0;
+  document.getElementById('btn-rrëzo').disabled = true;
+  document.getElementById('status-txt').textContent = 'DUKE RËNË...';
+
+  function hap() {
+    if (aktual >= dominot.length) {
+      animating = false;
+      document.getElementById('btn-rrëzo').disabled = false;
+      document.getElementById('status-txt').textContent = 'MBAROI';
+      return;
+    }
+
+    const d = dominot[aktual];
+    if (d.kënd < 90) {
+      d.kënd = Math.min(90, d.kënd + 3.5);
+      // aktivizo tjetrin
+      const trigon = 35;
+      if (d.kënd > trigon && aktual + 1 < dominot.length) {
+        const shtytje = (d.kënd - trigon) * 1.1;
+        dominot[aktual + 1].kënd = Math.max(dominot[aktual + 1].kënd, shtytje * 0.7);
+      }
+    } else {
+      d.kënd = 90;
+      d.rënë = true;
+      aktual++;
+    }
+    vizato();
+    animId = requestAnimationFrame(hap);
+  }
+
+  animId = requestAnimationFrame(hap);
+}
+
+function riset() {
+  if (animId) cancelAnimationFrame(animId);
+  animating = false;
+  aktual = 0;
+  document.getElementById('btn-rrëzo').disabled = false;
+  document.getElementById('status-txt').textContent = 'GATI';
+  krijoD();
+  vizato();
+}
+
+function shto() { if (N < 18) { N++; document.getElementById('sl-n').value = N; document.getElementById('out-n').textContent = N; riset(); } }
+function hiq() { if (N > 3) { N--; document.getElementById('sl-n').value = N; document.getElementById('out-n').textContent = N; riset(); } }
+
+function ndryshoL(v) {
+  L = v / 100;
+  document.getElementById('out-l').textContent = v + ' cm';
+  riset();
+}
+function ndryshoM(v) {
+  M = v / 1000;
+  document.getElementById('out-m').textContent = v + ' g';
+  riset();
+}
+function ndryshoN(v) {
+  N = parseInt(v);
+  document.getElementById('out-n').textContent = v;
+  riset();
+}
+
+// init
+krijoD();
+vizato();
+document.getElementById('status-txt').textContent = 'GATI';
+</script>
+</body>
+</html>
